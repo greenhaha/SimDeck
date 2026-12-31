@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimDeck · 模拟器总览</title>
+<script src="/studio.js"></script>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/icons.js"></script>
+<script defer src="/input.js"></script>
+<script defer src="/preview.js"></script>
+<script defer src="/manager.js"></script>
+<script defer src="/lab.js"></script>
+<script defer src="/app.js"></script>
+</head>
+<body>
+<aside>
+ <div class="bar sidehead drag"><span class="brand"><span data-icon="phones"></span>SimDeck</span>
+  <button data-act="select" id="select">多选</button>
+  <button class="ico" data-act="sidebar" aria-label="隐藏侧边栏" title="隐藏侧边栏" data-icon="sidebar"></button>
+ </div>
+ <div class="filter">
+  <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="搜索模拟器" aria-label="搜索模拟器" spellcheck="false"></label>
+  <div class="segment" id="platforms" aria-label="平台筛选"><button data-os="all" class="picked">全部</button><button data-os="iOS">iOS</button><button data-os="Android">Android</button></div>
+ </div>
+ <div id="inventory"><div class="loader"></div></div>
+ <div id="selection"></div>
+ <button data-act="lab" class="lab-entry"><span data-icon="grid"></span>测试与 Agent<small id="lab-count"></small></button>
+ <div class="sidefoot">
+  <button data-act="settings"><span data-icon="settings"></span>偏好设置</button>
+  <span id="warning"></span>
+  <button data-act="manage" class="ico" title="添加模拟器 · 导入或创建" aria-label="添加模拟器" data-icon="plus"></button>
+  <button data-act="refresh" title="刷新设备列表" aria-label="刷新设备列表" class="ico" data-icon="refresh"></button>
+ </div>
+</aside>
+<main>
+ <div class="bar toolbar drag">
+  <button class="ico unhide" data-act="sidebar" title="显示侧边栏" aria-label="显示侧边栏" data-icon="sidebar"></button>
+  <div class="title"><h1>设备总览</h1><span id="summary">正在查找模拟器…</span></div>
+  <div class="spacer"></div>
+  <button class="link" id="run-stop" hidden>结束采样</button>
+  <div class="segment layout">
+   <button class="ico" data-layout="auto" title="自动平铺" aria-label="自动平铺" data-icon="grid"></button>
+   <button class="ico" data-layout="columns" title="横向并排" aria-label="横向并排" data-icon="columns"></button>
+   <button class="ico" data-layout="rows" title="纵向排列" aria-label="纵向排列" data-icon="rows"></button>
+  </div>
+  <div class="cluster">
+   <button data-act="lock" class="ico" id="lock" title="锁定设备输入" aria-label="锁定设备输入" aria-pressed="false" data-icon="unlocked"></button>
+   <button data-act="pause" class="ico" id="pause" title="暂停实时预览" aria-label="暂停实时预览" data-icon="pause"></button>
+   <button data-act="folder" class="ico" title="打开截屏与录屏文件夹" aria-label="打开截屏与录屏文件夹" data-icon="folder"></button>
+  </div>
+  <button class="primary" data-act="launch"><span data-icon="plus"></span>启动设备</button>
+ </div>
+ <section id="canvas" aria-label="模拟器实时画面"></section>
+ <div id="empty"></div>
+</main>
+<div id="menu" hidden></div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,16 @@
+README.md
+README.zh-CN.md
+SECURITY.md
+CONTRIBUTING.md
+THIRD-PARTY.txt
+native/SimDeck.svg
+docs/guide.zh-CN.md
+docs/studio.zh-CN.md
+docs/architecture.zh-CN.md
+docs/roadmap.zh-CN.md
+docs/verification.zh-CN.md
+docs/screenshots/studio.png
+docs/screenshots/checks.png
+docs/screenshots/settings.png
+release/README.md
+skills/verify-simdeck/SKILL.md

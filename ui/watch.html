@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SimDeck · 访客视图</title>
+    <link rel="stylesheet" href="/watch.css" />
+    <script defer src="/icons.js"></script>
+    <script defer src="/watch-scheduler.js"></script>
+    <script defer src="/watch.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><span class="logo" data-icon="phones"></span>SimDeck</div>
+      <span class="title">访客视图</span>
+      <div id="offline" class="badge"><i data-icon="locked"></i>仅限本机</div>
+      <div id="connected" hidden>
+        <span id="status" class="badge"></span>
+        <span class="time" title="授权剩余时间"
+          ><i data-icon="locked"></i><span id="remaining"></span
+        ></span>
+        <button id="exit">断开</button>
+      </div>
+    </header>
+    <main id="login">
+      <section class="access">
+        <div class="cover" aria-hidden="true">
+          <div class="orbit"></div>
+          <div class="devices">
+            <div></div>
+            <div></div>
+            <div></div>
+          </div>
+          <div class="platforms">
+            <i data-icon="apple"></i><span>iOS</span><i data-icon="android"></i><span>Android</span>
+          </div>
+        </div>
+        <div class="intro">
+          <h1>连接到 SimDeck</h1>
+          <p>
+            在 Studio 或桌面端打开<strong>测试与 Agent → 本机连接</strong
+            >，生成临时密钥；也可向 SimDeck Node 运行者索取只读密钥。
+          </p>
+          <form id="auth" autocomplete="off">
+            <label for="key">临时密钥</label>
+            <input
+              id="key"
+              type="password"
+              placeholder="粘贴临时密钥"
+              autocomplete="off"
+              required
+              maxlength="128"
+              spellcheck="false"
+            />
+            <button class="primary" id="join">连接设备</button>
+          </form>
+          <div role="status" id="msg">请使用未过期的访客密钥，本页不会保存密钥。</div>
+        </div>
+      </section>
+    </main>
+    <main id="desk" hidden>
+      <aside>
+        <div class="line">
+          <h2>设备列表 <span id="count"></span></h2>
+          <button class="subtle" id="checks" data-icon="multi">批量检查</button>
+        </div>
+        <label class="search"
+          ><i data-icon="search"></i
+          ><input id="query" type="search" placeholder="搜索名称、系统或版本" aria-label="搜索设备"
+        /></label>
+        <div id="devices" aria-label="已授权设备"></div>
+        <p id="empty" hidden>没有匹配的设备</p>
+        <div class="aside-tip"><i data-icon="locked"></i>仅显示管理端已授权的设备</div>
+      </aside>
+      <section id="viewer" aria-label="主屏">
+        <div class="tools">
+          <div class="device-name">
+            <span id="os"></span>
+            <div>
+              <h1 id="name"></h1>
+              <span id="version"></span>
+            </div>
+          </div>
+          <div class="actions">
+            <button
+              id="mode"
+              title="专注模式 · 隐藏设备列表"
+              aria-label="专注模式"
+              aria-pressed="false"
+              data-icon="expand"
+            ></button>
+            <button id="pause" data-icon="pause">暂停</button>
+            <button
+              id="refresh"
+              data-icon="refresh"
+              title="刷新主屏"
+              aria-label="刷新主屏"
+            ></button>
+            <button
+              id="save"
+              data-icon="camera"
+              title="下载当前画面 PNG"
+              aria-label="下载当前画面"
+            ></button>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <div id="meters"><span id="policy"></span><span id="rate"></span></div>
+          <div id="surface">
+            <canvas id="screen" width="0" height="0" hidden aria-label="主屏预览"></canvas
+            ><span id="hint"></span>
+          </div>
+          <div id="toast" role="status" hidden></div>
+        </div>
+        <footer>
+          <span id="state"></span>
+          <span id="rights"></span>
+          <button class="primary" id="arm" aria-pressed="false" hidden></button>
+        </footer>
+      </section>
+    </main>
+    <dialog id="panel" aria-labelledby="checktitle">
+      <div class="line">
+        <h2 id="checktitle">批量检查</h2>
+        <button id="close" data-icon="x" aria-label="关闭"></button>
+      </div>
+      <p id="scope"></p>
+      <select id="kind" aria-label="检查方式">
+        <option value="screen">画面可读</option>
+        <option value="text">控件精确匹配</option>
+      </select>
+      <input
+        id="assertion"
+        placeholder="文字、无障碍标签或资源 ID"
+        aria-label="控件内容"
+        maxlength="256"
+        hidden
+      />
+      <div id="summary" role="status"></div>
+      <div id="rows"></div>
+      <div class="panel-actions"><button id="run" class="primary">运行检查</button></div>
+    </dialog>
+  </body>
+</html>
