@@ -14,13 +14,32 @@ const wait = (p, sel, txt) =>
     timeout: 6500,
   });
 async function run(browser, engine, k) {
-  const p = await browser.newPage({ viewport: { width: 1310, height: 872 }, deviceScaleFactor: 1 });
+  const p = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1310, height: 872 }, deviceScaleFactor: 1 });
   p.setDefaultTimeout(7500);
   p.on('pageerror', (e) => err.push(e.message));
   await p.goto(urls[k]);
   await p.waitForFunction(() => [...tiles.values()].some((t) => t.ready && !t.stale), null, {
     timeout: 12000,
   });
+  // Switch while paused. Rebuilding the preview would drop frames and the input session.
+  const image = await p.locator('.tile canvas').first().elementHandle();
+  await p.click('#pause');
+  await p.click('[data-act=settings]');
+  await p.click('[data-section=general]');
+  await p.selectOption('[data-pref=language]', 'en');
+  assert.equal(await p.getAttribute('html', 'lang'), 'en');
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.pref), 'language');
+  assert.equal(await p.innerText('h1'), 'Device overview');
+  assert.equal(await p.getAttribute('#lock', 'aria-label'), 'Lock device input');
+  assert.equal(await p.getAttribute('#pause', 'aria-label'), 'Resume live previews');
+  assert.equal(await p.getAttribute('.tile [data-act=focus]', 'aria-label'), 'Focus device');
+  assert(await image.evaluate((el) => el === document.querySelector('.tile canvas')));
+  assert(await p.evaluate(() => paused));
+  await p.selectOption('[data-pref=language]', 'zh-CN');
+  assert.equal(await p.getAttribute('#query', 'placeholder'), '搜索模拟器');
+  await p.click('#dialog [data-act=cancel]');
+  await p.click('#pause');
+  await p.waitForFunction(() => [...tiles.values()].some((t) => t.ready && !t.stale));
   await p.evaluate(() => showLab());
   await tab(p, 'reports');
   await wait(p, '#lab-recovery', '未开启');
@@ -115,6 +134,17 @@ async function run(browser, engine, k) {
     assert.ok(run.hosts.length >= 2 && run.hosts[0].capture.reads > 0);
     assert.ok(early ? run.durationMs < 15000 : run.durationMs >= 14990);
     console.log(engine, 'Anonymous time-boxed run PASS', run.durationMs, 'ms, draws', run.devices[0].pipelineMs.count);
+    // Re-render an earlier diagnostic in the new language, without changing its JSON.
+    await p.click('[data-section=general]');
+    await p.selectOption('[data-pref=language]', 'en');
+    await p.click('[data-section=performance]');
+    assert.doesNotMatch(await p.innerText('#run-summary'), /\p{Script=Han}/u);
+    await p.click('#run-copy');
+    assert.deepEqual(await p.evaluate(() => window.__qaPerf), run);
+    await p.click('[data-section=general]');
+    await p.selectOption('[data-pref=language]', 'zh-CN');
+    await p.click('[data-section=performance]');
+    assert.match(await p.innerText('#run-summary'), /上轮/);
     const original = await p.evaluate(() => prefs.quality);
     await p.click('#run-ab');
     await p.waitForSelector('#run-stop');
@@ -247,7 +277,7 @@ async function run(browser, engine, k) {
   return { token, p };
 }
 async function wall(browser) {
-  const p = await browser.newPage({ viewport: { width: 1392, height: 920 } });
+  const p = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1392, height: 920 } });
   p.on('pageerror', (e) => err.push(e.message));
   const inputs = [];
   p.on('request', (r) => {

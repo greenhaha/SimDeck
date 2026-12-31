@@ -110,10 +110,10 @@ func TestStudioPreferences(t *testing.T) {
 	if got := req("GET", ""); got.Code != 200 || got.Header().Get("Cache-Control") != "no-store" {
 		t.Fatal("first run")
 	}
-	if req("POST", `{"fps":30,"key":"secret","session":"private","locked":true}`).Code != 200 {
+	if req("POST", `{"fps":30,"language":"en","key":"secret","session":"private","locked":true}`).Code != 200 {
 		t.Fatal("save failed")
 	}
-	for _, body := range []string{`{"fps":"bad"}`, `{} {}`, strings.Repeat(" ", 2049) + "{}"} {
+	for _, body := range []string{`{"fps":"bad"}`, `{"language":true}`, `{} {}`, strings.Repeat(" ", 2049) + "{}"} {
 		if req("POST", body).Code != 400 {
 			t.Fatal("accepted invalid preferences")
 		}
@@ -121,6 +121,12 @@ func TestStudioPreferences(t *testing.T) {
 	b, err := os.ReadFile(s.file)
 	if err != nil || strings.Contains(string(b), "secret") || strings.Contains(string(b), "private") || !strings.Contains(string(b), `"fps":30`) || !strings.Contains(req("GET", "").Body.String(), `"locked":true`) {
 		t.Fatal("bad persisted preferences")
+	}
+	if !strings.Contains(req("GET", "").Body.String(), `"language":"en"`) {
+		t.Fatal("language not restored")
+	}
+	if req("POST", `{"language":"unsupported"}`).Code != 200 || !strings.Contains(req("GET", "").Body.String(), `"language":"auto"`) {
+		t.Fatal("unknown language should use automatic selection")
 	}
 	if os.WriteFile(s.file, []byte("{"), 0600) != nil || req("GET", "").Code != 409 {
 		t.Fatal("corrupt file not detected")

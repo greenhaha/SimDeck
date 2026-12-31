@@ -6,10 +6,12 @@ const path = require('node:path');
 
 function recorder(ios = false) {
   const ctx = vm.createContext({
+    navigator: { language: 'zh-CN' },
     clamp: (x, min, max) => Math.min(max, Math.max(min, x)),
     notify() {},
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../ui/lab.js'), 'utf8'), ctx);
+  for (const f of ['en', 'i18n', 'lab'])
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../ui/' + f + '.js'), 'utf8'), ctx);
   vm.runInContext(`syncLab=()=>{};recordingSteps={id:"d",session:"s",steps:[],elapsed:0};`, ctx);
   return {
     input(op, points, at, session = 's') {

@@ -1414,6 +1414,9 @@ dialog.settings[open] {
   border-radius: 7px;
   padding: 5px 7px;
 }
+html:lang(en) .prefs-page select {
+  width: 162px;
+}
 .prefs-page input:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 3px;

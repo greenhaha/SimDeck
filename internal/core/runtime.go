@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"time"
+
+	"simdeck/internal/config"
 )
 
 type runtimeServer struct {
@@ -89,7 +91,7 @@ func start(port int, browser bool, pick func(string, string) (string, error)) (*
 	}
 	ln, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
-		return nil, fmt.Errorf("本机端口不可用，请更换端口或使用随机端口：%w", err)
+		return nil, fmt.Errorf(config.CLIText("本机端口不可用，请更换端口或使用随机端口：%w", "Local port unavailable. Choose another port or use a random port: %w"), err)
 	}
 	r := &runtimeServer{host: ln.Addr().String(), served: make(chan error, 1), stopped: make(chan struct{})}
 	if browser {
@@ -105,7 +107,7 @@ func start(port int, browser bool, pick func(string, string) (string, error)) (*
 		if e = tryFileLock(f); e != nil {
 			f.Close()
 			ln.Close()
-			return nil, fmt.Errorf("无法独占 Studio 配置目录。如果 Studio 已运行，请在原终端按回车重新打开：%w", e)
+			return nil, fmt.Errorf(config.CLIText("无法独占 Studio 配置目录。如果 Studio 已运行，请在原终端按回车重新打开：%w", "Cannot lock the Studio configuration directory. If Studio is running, press Enter in its terminal to reopen: %w"), e)
 		}
 		r.lock = f
 		r.studio = &studioSession{file: filepath.Join(cfg, "preferences.json")}

@@ -4,6 +4,7 @@
     screen = $('screen'),
     desk = $('desk'),
     panel = $('panel');
+  locale.bind();
   for (const el of document.querySelectorAll('[data-icon]'))
     el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon));
   const target = (t) => ({ id: t.id, session: t.session });
@@ -32,14 +33,40 @@
   let painted = 0,
     measured = 0;
 
+  // Viewer is intentionally storage-free. Keep the current grant and canvases
+  // alive when switching languages, including while a preview is paused.
+  $('language').onchange = () => {
+    locale.apply($('language').value);
+    $('join').textContent = $('join').disabled ? tr('连接中…') : tr('连接设备');
+    if (loginNotice) loginMessage(loginNotice, $('msg').classList.contains('error'));
+    if (desk.hidden) return;
+    $('status').textContent = online ? tr('已连接') : tr('重连中');
+    $('mode').title = desk.classList.contains('focus') ? tr('显示设备列表') : tr('专注模式 · 隐藏设备列表');
+    delete $('pause').dataset.paused;
+    if (!main) {
+      $('name').textContent = tr('未选择设备');
+      $('version').textContent = tr('请调整筛选条件');
+    }
+    for (const t of items) {
+      t.button.querySelector('.flag').textContent = tr('主屏');
+      if (t.note.textContent)
+        t.note.textContent = !online ? tr('等待连接') : !t.screen ? tr('仅控件')
+          : t.failures ? tr('重试中') : tr('等待画面');
+    }
+    $('rate').textContent = '';
+    update();
+  };
+
   function notify(message) {
     clearTimeout(noticeTimer);
     $('toast').hidden = !message;
     $('toast').textContent = message;
     if (message) noticeTimer = setTimeout(() => notify(''), 3600);
   }
+  let loginNotice;
   function loginMessage(note, error = false) {
-    $('msg').textContent = note;
+    loginNotice = note;
+    $('msg').textContent = tr(note);
     $('msg').classList.toggle('error', error);
   }
   // Never persist credentials or send them in a URL. Consume the response
@@ -100,12 +127,12 @@
       t.tag = '';
       t.due = 0;
       t.still = 0;
-      t.note.textContent = '等待连接';
+      t.note.textContent = tr('等待连接');
     }
     manual = false;
     clearCanvas(screen);
     $('status').classList.add('wait');
-    $('status').textContent = '重连中';
+    $('status').textContent = tr('重连中');
     update();
   }
   function disconnect(note = '已断开。如需撤销密钥，请在管理端点「撤销全部」。', error = false) {
@@ -129,11 +156,11 @@
     $('name').textContent = $('version').textContent = $('scope').textContent = '';
     $('connected').hidden = desk.hidden = true;
     $('offline').hidden = $('login').hidden = $('join').disabled = false;
-    $('join').textContent = '连接设备';
+    $('join').textContent = tr('连接设备');
     desk.classList.remove('focus');
     $('mode').setAttribute('aria-pressed', 'false');
     $('mode').innerHTML = icon('expand');
-    $('mode').title = '专注模式 · 隐藏设备列表';
+    $('mode').title = tr('专注模式 · 隐藏设备列表');
     loginMessage(note, error);
   }
   function syncSoon(delay) {
@@ -158,7 +185,7 @@
       expires = data.expires;
       $('offline').hidden = $('login').hidden = true;
       $('connected').hidden = desk.hidden = false;
-      $('status').textContent = '已连接';
+      $('status').textContent = tr('已连接');
       $('status').classList.remove('wait');
       const next = JSON.stringify(
         data.devices.map((d) => [
@@ -176,7 +203,7 @@
         rebuild(data.devices, data.swipe);
       }
       if (recovering) {
-        for (const t of items) t.note.textContent = t.screen ? '等待画面' : '仅控件';
+        for (const t of items) t.note.textContent = t.screen ? tr('等待画面') : tr('仅控件');
         resetMeter();
       }
       update();
@@ -209,7 +236,7 @@
     key = input;
     $('key').value = '';
     $('join').disabled = true;
-    $('join').textContent = '连接中…';
+    $('join').textContent = tr('连接中…');
     loginMessage('正在核对授权设备…');
     sync();
   };
@@ -263,7 +290,7 @@
     t.tag = '';
     t.due = 0;
     t.still = 0;
-    t.note.textContent = t.screen ? '等待画面' : '仅控件';
+    t.note.textContent = t.screen ? tr('等待画面') : tr('仅控件');
   }
   function rebuild(devices, swipe) {
     const selected = main?.id;
@@ -273,14 +300,14 @@
     intersection?.disconnect();
     $('devices').replaceChildren();
     main = null;
-    const byName = new Intl.Collator('zh-CN', { numeric: true });
+    const byName = new Intl.Collator(locale.language, { numeric: true });
     // The server's deterministic ID order breaks ties for duplicate names.
     devices.sort((a, b) => byName.compare(a.name, b.name));
     items = devices.map((d) => {
       const button = document.createElement('button');
       button.className = 'tile';
       button.innerHTML =
-        '<span class="thumb"><canvas width="0" height="0" hidden></canvas><em></em><span class="flag" hidden>主屏</span></span><b></b><small></small>';
+        `<span class="thumb"><canvas width="0" height="0" hidden></canvas><em></em><span class="flag" hidden>${tr('主屏')}</span></span><b></b><small></small>`;
       button.querySelector('b').textContent = d.name;
       button.querySelector('small').textContent = [d.os, d.version].filter(Boolean).join(' · ');
       button.title = d.name + ' · ' + d.id;
@@ -357,8 +384,8 @@
       v.button.querySelector('.flag').hidden = v !== main;
     }
     $('os').innerHTML = icon(t ? (t.android ? 'android' : 'apple') : 'phones', 22);
-    $('name').textContent = t ? t.name : '未选择设备';
-    $('version').textContent = t ? [t.os, t.version].filter(Boolean).join(' · ') : '请调整筛选条件';
+    $('name').textContent = t ? t.name : tr('未选择设备');
+    $('version').textContent = t ? [t.os, t.version].filter(Boolean).join(' · ') : tr('请调整筛选条件');
     update();
     schedule();
   }
@@ -368,60 +395,60 @@
     $('pause').disabled = !view || busy;
     if ($('pause').dataset.paused !== String(paused)) {
       $('pause').dataset.paused = String(paused);
-      $('pause').innerHTML = icon(paused ? 'play' : 'pause') + (paused ? '继续' : '暂停');
+      $('pause').innerHTML = icon(paused ? 'play' : 'pause') + (paused ? tr('继续') : tr('暂停'));
     }
     $('refresh').disabled = !view || busy || manual;
     $('save').disabled = !view || screen.hidden;
     $('checks').disabled = !main || !online || busy;
     $('arm').hidden = !main?.tap;
     $('arm').disabled = !view || !!gesture || (!arm && screen.hidden);
-    $('arm').textContent = arm ? '取消操作' : main?.swipe ? '单次触控' : '单次点按';
+    $('arm').textContent = arm ? tr('取消操作') : main?.swipe ? tr('单次触控') : tr('单次点按');
     $('arm').setAttribute('aria-pressed', String(!!arm));
     $('rights').textContent = !main
       ? ''
       : main.tap
-        ? '逐次确认'
+        ? tr('逐次确认')
         : main.screen
-          ? '只读预览'
-          : '仅控件检查';
-    $('policy').textContent = !view ? '' : pressure ? '节能调度' : '自动调度';
+          ? tr('只读预览')
+          : tr('仅控件检查');
+    $('policy').textContent = !view ? '' : pressure ? tr('节能调度') : tr('自动调度');
     $('hint').textContent = !online
-      ? '正在重新验证连接…'
+      ? tr('正在重新验证连接…')
       : !main
-        ? '没有匹配的设备'
+        ? tr('没有匹配的设备')
         : !view
-          ? '未授权画面，可在设备列表中运行控件检查'
+          ? tr('未授权画面，可在设备列表中运行控件检查')
           : !screen.hidden
             ? ''
             : main.failures
-              ? '暂时无法获取画面，正在重试…'
-              : '正在获取画面…';
+              ? tr('暂时无法获取画面，正在重试…')
+              : tr('正在获取画面…');
     $('hint').hidden = !screen.hidden;
     status();
   }
   function status() {
     const freeze = arm?.cursor;
     $('state').textContent = !online
-      ? '已停止预览'
+      ? tr('已停止预览')
       : !main?.screen
         ? ''
         : gesture
-          ? '正在提交操作…'
+          ? tr('正在提交操作…')
           : arm
             ? freeze
-              ? '画面已冻结 · ' + Math.max(0, Math.ceil((arm.until - clock()) / 1000)) + ' 秒'
-              : '正在核对画面…'
+              ? tr('画面已冻结 · {0} 秒', Math.max(0, Math.ceil((arm.until - clock()) / 1000)))
+              : tr('正在核对画面…')
             : manual
-              ? '正在刷新…'
+              ? tr('正在刷新…')
               : paused
-                ? '预览已暂停'
+                ? tr('预览已暂停')
                 : main.failures
-                  ? '正在重试…'
+                  ? tr('正在重试…')
                   : screen.hidden
-                    ? '等待首帧'
+                    ? tr('等待首帧')
                     : main.still >= 3
-                      ? '画面静止'
-                      : '实时预览';
+                      ? tr('画面静止')
+                      : tr('实时预览');
   }
   function resetMeter() {
     painted = 0;
@@ -438,13 +465,13 @@
     $('remaining').textContent = Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
     if (arm?.cursor && clock() >= arm.until) {
       cancelArm();
-      notify('操作已过期，请重新确认。');
+      notify(tr('操作已过期，请重新确认。'));
     }
     if (clock() - measured >= 1000) {
       const rate = Math.round((painted * 1000) / (clock() - measured));
       $('rate').textContent =
         online && main?.screen && !screen.hidden && !arm && !paused
-          ? rate + ' 帧/秒 · ' + screen.width + ' × ' + screen.height
+          ? tr('{0} 帧/秒 · {1} × {2}', rate, screen.width, screen.height)
           : '';
       painted = 0;
       measured = clock();
@@ -544,7 +571,7 @@
       if (!valid()) return;
       t.failures++;
       t.tag = '';
-      t.note.textContent = '重试中';
+      t.note.textContent = tr('重试中');
       clearCanvas(t.thumb);
       if (t.focus) {
         manual = false;
@@ -588,7 +615,7 @@
     if (focus) for (const t of items) if (!t.focus) releaseTile(t);
     $('mode').setAttribute('aria-pressed', String(focus));
     $('mode').innerHTML = icon(focus ? 'shrink' : 'expand');
-    $('mode').title = focus ? '显示设备列表' : '专注模式 · 隐藏设备列表';
+    $('mode').title = focus ? tr('显示设备列表') : tr('专注模式 · 隐藏设备列表');
     schedule();
   };
   $('save').onclick = () => {
@@ -597,7 +624,7 @@
     screen.toBlob((blob) => {
       if (!online || current !== main) return;
       if (!blob) {
-        notify('无法导出当前画面');
+        notify(tr('无法导出当前画面'));
         return;
       }
       const a = document.createElement('a');
@@ -648,11 +675,11 @@
       op.until = clock() + 14000;
       screen.classList.add('live');
       update();
-      notify(t.swipe ? '请在主屏点按或滑动一次，Esc 取消' : '请在主屏点按一次，Esc 取消');
+      notify(t.swipe ? tr('请在主屏点按或滑动一次，Esc 取消') : tr('请在主屏点按一次，Esc 取消'));
     } catch {
       if (arm === op) {
         cancelArm();
-        notify('无法确认画面，请重新尝试。');
+        notify(tr('无法确认画面，请重新尝试。'));
       }
     }
   };
@@ -687,7 +714,7 @@
     const drag = down.moved || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6;
     if (!end || clock() >= arm.until || (drag && !main.swipe) || elapsed > 3000) {
       cancelArm();
-      notify('手势无效或未授权，本次未发送。');
+      notify(tr('手势无效或未授权，本次未发送。'));
       return;
     }
     const points = drag ? [...down.start, ...end, Math.max(75, Math.round(elapsed))] : down.start;
@@ -698,9 +725,9 @@
     notify('');
     try {
       await api('gesture', { ...target(t), points, cursor }, ctrl, 13500);
-      if (ctrl === gesture && main === t) notify('操作已发送');
+      if (ctrl === gesture && main === t) notify(tr('操作已发送'));
     } catch {
-      if (ctrl === gesture) notify('操作未确认，请核对设备状态。不会自动重发。');
+      if (ctrl === gesture) notify(tr('操作未确认，请核对设备状态。不会自动重发。'));
     } finally {
       if (ctrl === gesture) {
         gesture = null;
@@ -742,14 +769,14 @@
     closeChecks();
   };
   $('checks').onclick = () => {
-    $('scope').textContent = '检查当前列表中的 ' + filtered().length + ' 台设备，不发送任何触控。';
+    $('scope').textContent = tr('检查当前列表中的 {0} 台设备，不发送任何触控。', filtered().length);
     $('kind').options[0].disabled = !main.screen;
     $('kind').options[1].disabled = !main.inspect_allowed;
     $('kind').value = main.screen ? 'screen' : 'text';
     $('kind').disabled = false;
     $('assertion').disabled = false;
     $('kind').onchange();
-    $('run').textContent = '运行检查';
+    $('run').textContent = tr('运行检查');
     panel.showModal();
   };
   $('kind').onchange = () => {
@@ -768,18 +795,18 @@
     $('rows').replaceChildren();
     summary.classList.remove('error');
     if (!$('assertion').hidden && (!text || new TextEncoder().encode(text).length > 512)) {
-      summary.textContent = '请输入要匹配的内容，最多 512 字节。';
+      summary.textContent = tr('请输入要匹配的内容，最多 512 字节。');
       $('assertion').focus();
       return;
     }
     const ctrl = (check = new AbortController());
     $('kind').disabled = $('assertion').disabled = true;
-    $('run').textContent = '取消检查';
-    summary.textContent = '正在检查 ' + targets.length + ' 台设备…';
+    $('run').textContent = tr('取消检查');
+    summary.textContent = tr('正在检查 {0} 台设备…', targets.length);
     try {
       const rows = await api('check', { text, targets }, ctrl, 95000);
       if (ctrl !== check) return;
-      summary.textContent = '通过 ' + rows.filter((r) => r.ok).length + ' / ' + rows.length;
+      summary.textContent = tr('通过 {0} / {1}', rows.filter((r) => r.ok).length, rows.length);
       for (const r of rows) {
         const div = document.createElement('div');
         div.className = 'result' + (r.ok ? '' : ' fail');
@@ -787,11 +814,11 @@
           '<div>' +
           esc(r.name || r.id) +
           '<small>' +
-          esc(r.detail) +
+          esc(locale.message(r.detail)) +
           '</small></div><span>' +
           esc(r.ms) +
           ' ms</span><strong>' +
-          (r.ok ? '通过' : '失败') +
+          (r.ok ? tr('通过') : tr('失败')) +
           '</strong>';
         $('rows').append(div);
       }
@@ -799,16 +826,16 @@
       if (ctrl !== check) return;
       summary.textContent = ctrl.signal.aborted
         ? ctrl.signal.reason === 'timeout'
-          ? '检查超时'
-          : '检查已取消'
+          ? tr('检查超时')
+          : tr('检查已取消')
         : e.status === 429
-          ? '另一个页面正在检查，请稍后再试。'
-          : '设备授权或状态已变化，请核对后重试。';
+          ? tr('另一个页面正在检查，请稍后再试。')
+          : tr('设备授权或状态已变化，请核对后重试。');
       summary.classList.add('error');
     } finally {
       if (ctrl === check) {
         check = null;
-        $('run').textContent = '运行检查';
+        $('run').textContent = tr('运行检查');
         $('kind').disabled = $('assertion').disabled = false;
       }
     }

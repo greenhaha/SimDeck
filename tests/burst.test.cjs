@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
-const source = readFileSync(join(__dirname, '../ui/preview.js'), 'utf8');
+const source = "const navigator = { language: 'zh-CN' };\n" +
+  ['en', 'i18n', 'preview'].map((f) => readFileSync(join(__dirname, '../ui/' + f + '.js'), 'utf8')).join('\n');
 function setup() {
   const env = {
     AbortController,

@@ -19,7 +19,7 @@ const waitForText = (p, id, s) =>
   p.waitForFunction(([id, s]) => document.getElementById(id).textContent.includes(s), [id, s]);
 async function isolatedNode(browser, engine) {
   const [url, ...keys] = fs.readFileSync(dir + '/Eurl', 'utf8').split('\n');
-  const pages = await Promise.all(keys.map(() => browser.newPage()));
+  const pages = await Promise.all(keys.map(() => browser.newPage({ locale: 'zh-CN' })));
   try {
     assert.equal(pages.length, 2);
     await Promise.all(pages.map(async (p, i) => {
@@ -43,7 +43,7 @@ async function isolatedNode(browser, engine) {
 async function run(browser, engine) {
   const errors = [],
     size = { width: 1280, height: 832 };
-  const d = await browser.newPage({ viewport: size });
+  const d = await browser.newPage({ locale: 'zh-CN', viewport: size });
   d.setDefaultTimeout(8000);
   d.on('pageerror', (e) => errors.push(e.message));
   await d.goto(desktop.href);
@@ -70,7 +70,7 @@ async function run(browser, engine) {
       await fetch(desktop.origin + '/api/list', { headers: { 'X-SimDeck': desktop.hash.slice(1) } })
     ).json()
   ).devices.map(({ id, session }) => ({ id, session }));
-  const ctx = await browser.newContext({ viewport: size });
+  const ctx = await browser.newContext({ locale: 'zh-CN', viewport: size });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
   p.setDefaultTimeout(10000);
@@ -117,7 +117,16 @@ async function run(browser, engine) {
   await p.fill('#key', 'invalid');
   await p.click('#join');
   await waitForText(p, 'msg', '完整');
+  await p.selectOption('#language', 'en');
+  assert.equal(await p.title(), 'SimDeck · Viewer');
+  assert.match(await p.innerText('#msg'), /full temporary key/);
+  assert.equal(await p.innerText('#join'), 'Connect');
   await connect(p, key);
+  assert.equal(await p.innerText('#status'), 'Connected');
+  const viewerCanvas = await p.locator('#screen').elementHandle();
+  await p.selectOption('#language', 'auto');
+  assert.equal(await p.innerText('#status'), '已连接');
+  assert(await viewerCanvas.evaluate((el) => el === document.getElementById('screen')));
   await p.waitForFunction(
     () => document.querySelectorAll('.thumb canvas:not([hidden])').length === 4,
   );
@@ -253,6 +262,10 @@ async function run(browser, engine) {
   await p.waitForTimeout(400);
   await shot('mobile');
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await p.selectOption('#language', 'en');
+  assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+    document.querySelector('#language').getBoundingClientRect().right <= innerWidth));
+  await p.selectOption('#language', 'zh-CN');
   await p.setViewportSize(size);
   await ctx.setOffline(true);
   await waitForText(p, 'status', '重连');
@@ -300,7 +313,7 @@ async function largeWall(browser, engine) {
   assert.equal(devices.length, 32);
   const targets = devices.map(({ id, session }) => ({ id, session }));
   const grant = await command({ op: 'grant', scopes: ['screen'], targets }, host);
-  const page = await browser.newPage({ viewport: { width: 1280, height: 832 } });
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 832 } });
   const ids = new Set(),
     errors = [];
   let bad = 0,

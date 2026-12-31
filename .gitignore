@@ -46,8 +46,11 @@ coverage.out
 *.jpeg
 *.webp
 !docs/screenshots/studio.png
+!docs/screenshots/studio-en.png
 !docs/screenshots/settings.png
+!docs/screenshots/settings-en.png
 !docs/screenshots/checks.png
+!docs/screenshots/checks-en.png
 __pycache__/
 *.pyc
 .idea/

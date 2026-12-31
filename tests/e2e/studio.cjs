@@ -16,6 +16,7 @@ const options = (home) => ({
   cwd: home,
   env: {
     HOME: home,
+    LC_ALL: 'zh_CN.UTF-8',
     PATH: '/usr/bin:/bin',
     DEVELOPER_DIR: home + '/no-xcode',
     ANDROID_HOME: home + '/sdk',
@@ -64,7 +65,7 @@ async function run(browser, engine) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'simdeck-studio-'));
   const errors = [];
   const page = async () => {
-    const p = await browser.newPage({ viewport: { width: 1280, height: 832 } });
+    const p = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 832 } });
     p.on('pageerror', (e) => errors.push(e.message));
     p.setDefaultTimeout(7000);
     return p;
@@ -119,9 +120,28 @@ async function run(browser, engine) {
     await p.click('[data-section=storage]');
     assert(!(await p.isVisible('[data-store=pick]')));
     assert((await p.innerText('#storage')).includes('SIMDECK_CAPTURES'));
+    const chooseLanguage = async (language) => {
+      await p.click('[data-section=general]');
+      const save = p.waitForResponse(
+        (r) => r.request().method() === 'POST' && r.url().endsWith('/api/preferences'),
+      );
+      await p.selectOption('[data-pref=language]', language);
+      assert.equal((await save).status(), 200);
+      assert.equal(await p.evaluate(async () => (await (await request('preferences')).json()).language), language);
+    };
+    await chooseLanguage('en');
+    assert.equal(await p.title(), 'SimDeck Studio · Device overview');
+    assert.equal(await p.innerText('[data-section=general]'), 'General');
+    assert.equal(await p.getAttribute('[data-pref=language]', 'aria-label'), 'Interface language');
     await p.reload();
     await p.waitForSelector('#empty [data-act=scan-now]');
     assert.equal(await p.evaluate(() => prefs.fps), 30);
+    assert.equal(await p.getAttribute('html', 'lang'), 'en');
+    assert.equal(await p.getAttribute('#query', 'placeholder'), 'Search simulators');
+    await p.click('[data-act=settings]');
+    await chooseLanguage('auto');
+    assert.equal(await p.getAttribute('html', 'lang'), 'zh-CN');
+    await p.click('#dialog [data-act=cancel]');
     // Introduce two non-executable guests after login. Only list commands may run.
     for (const [name, command, result] of [
       ['platform-tools/adb', 'devices -l', 'List of devices attached'],

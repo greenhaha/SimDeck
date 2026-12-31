@@ -7,6 +7,10 @@ Start with the [English setup guide](README.md) or [中文安装说明](README.z
 - In a change proposal, include scope, reproduction steps, test results and any remaining platform limitations. For performance claims, distinguish synthetic frames from real devices and report the host, active and visible devices, and P95 latency.
 - Do not commit binaries, SDKs, credentials, logs or device data. Report security issues [privately](SECURITY.md).
 
+## Interface translations
+
+Use a complete Chinese sentence as the source in `tr('…', value)` and add its English translation to `ui/en.js`. Preserve numbered placeholders (`{0}`, `{1}`), escape user data before inserting HTML, and include tooltips, accessibility labels and empty states. Only localize known service messages for display in `ui/i18n.js`. Keep identifiers, scripts and the wire format unchanged. Run `node --test tests/i18n.test.cjs` and exercise both languages in WebKit and Chromium.
+
 ## 参与开发前
 
 本目录是预览源码。项目自身的开源许可证、商标及打包分发范围尚待维护者确认；`THIRD-PARTY.txt` 仅说明第三方许可，不代表对项目自身授予许可。发布前请核查依赖和原生接口的分发条件。
@@ -17,6 +21,10 @@ Start with the [English setup guide](README.md) or [中文安装说明](README.z
 - 只开发桌面：`cmd/desktop` 管理原生窗口、系统菜单和目录对话框。运行构建包，不要求用户先安装 Studio。
 - 设备、采集、授权、任务逻辑写在 `internal/core`；共享界面在 `ui`；脚本校验在 `internal/scenario`。不得从引擎或 Web 命令反向依赖桌面框架。新增管理接口不可默认授予访客或 Agent。
 - 变更依赖时，检查 `go.mod`、`go.sum` 及 `THIRD-PARTY.txt`。不要提交由构建生成的二进制、密钥或运行时数据。
+
+## 界面翻译
+
+动态文案用 `tr('…', value)` 包裹完整中文句子，在 `ui/en.js` 补充英文并保留编号占位符（`{0}`、`{1}`）。插入 HTML 前转义用户数据，别漏掉悬浮提示、无障碍标签和空状态。仅在 `ui/i18n.js` 展示层翻译已知服务消息，不修改标识符、脚本和协议。运行 `node --test tests/i18n.test.cjs`，再用 WebKit 和 Chromium 验证两种语言。
 
 ## 验证
 

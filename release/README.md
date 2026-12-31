@@ -61,7 +61,7 @@ bash release/rollback-smoke.sh "/path/to/3.4/SimDeck.app" "/path/to/verify.noind
 
 ## 4. 检查并导出可复验的源码包
 
-Studio 与 Windows Desktop 根据 `release/docs.txt` 复制两种语言的说明和离线资源。更新文档后请核对包内相对链接。演示截图必须使用隔离、无个人数据的测试设备和示例画面，检查无真实设备标识、路径、授权信息或敏感元数据后，再更新 `release/source.py` 中对应的 SHA-256（`shasum -a 256 docs/screenshots/*.png`）。新增截图还需显式更新 `.gitignore` 和清单，不要放行整个目录。
+Studio 与 Windows Desktop 根据 `release/docs.txt` 复制两种语言的说明和离线资源。更新文档后请核对包内相对链接。两份 README 分别引用英文（`*-en.png`）和中文（无后缀）界面截图。演示截图必须使用隔离、无个人数据的测试设备和示例画面，检查无真实设备标识、路径、授权信息或敏感元数据后，再更新 `release/source.py` 中对应的 SHA-256（`shasum -a 256 docs/screenshots/*.png`）。新增截图还需显式更新 `.gitignore` 和清单，不要放行整个目录。
 
 ```bash
 python3 release/source.py --self-test

@@ -18,9 +18,15 @@ import (
 
 func showWindow(url string) {
 	user := syscall.NewLazyDLL("user32.dll")
+	lang, _, _ := syscall.NewLazyDLL("kernel32.dll").NewProc("GetUserDefaultUILanguage").Call()
+	chinese.Store(lang&0x3ff == 4) // LANG_CHINESE, independent of region
 	missing := func() {
 		title, _ := syscall.UTF16PtrFromString("SimDeck")
-		msg, _ := syscall.UTF16PtrFromString("未能启动预览窗口，请检查 Microsoft Edge WebView2 Runtime 是否已安装。")
+		message := "Cannot open SimDeck. Check that Microsoft Edge WebView2 Runtime is installed."
+		if chinese.Load() {
+			message = "未能启动预览窗口，请检查 Microsoft Edge WebView2 Runtime 是否已安装。"
+		}
+		msg, _ := syscall.UTF16PtrFromString(message)
 		user.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), 16)
 	}
 	if v, e := webviewloader.GetInstalledVersion(); e != nil || v == "" {
@@ -34,13 +40,16 @@ func showWindow(url string) {
 	dpi, _, _ := user.NewProc("GetDpiForSystem").Call()
 	scale := func(n uint) uint { return n * max(96, uint(dpi)) / 96 }
 	w := webview.NewWithOptions(webview.WebViewOptions{AutoFocus: true, WindowOptions: webview.WindowOptions{
-		Title: "SimDeck · 模拟器总览", Width: min(scale(1450), uint(sw)*9/10), Height: min(scale(960), uint(sh)*9/10), Center: true, IconId: 1,
+		Title: "SimDeck", Width: min(scale(1450), uint(sw)*9/10), Height: min(scale(960), uint(sh)*9/10), Center: true, IconId: 1,
 	}})
 	if w == nil {
 		missing()
 		return
 	}
 	defer w.Destroy()
+	w.Bind("setDeckLanguage", func(language string) {
+		chinese.Store(language == "zh-CN")
+	})
 	w.SetSize(int(min(scale(798), uint(sw)*9/10)), int(min(scale(572), uint(sh)*9/10)), webview.HintMin)
 	if cfg, err := os.UserConfigDir(); err == nil {
 		dir := filepath.Join(cfg, "SimDeck")
@@ -71,6 +80,7 @@ func showWindow(url string) {
 
 // The shell picker must run in a single-threaded apartment, not on WebView2's event loop.
 var windowHandle atomic.Uintptr
+var chinese atomic.Bool
 
 func chooseFolder(title, start string) (string, error) {
 	runtime.LockOSThread()
@@ -81,6 +91,14 @@ func chooseFolder(title, start string) (string, error) {
 		return "", errors.New("无法启动文件夹选择器")
 	}
 	defer ole.NewProc("OleUninitialize").Call()
+	if !chinese.Load() {
+		switch title {
+		case "选择截屏文件夹":
+			title = "Choose screenshot folder"
+		case "选择录屏文件夹":
+			title = "Choose recording folder"
+		}
+	}
 	text, _ := syscall.UTF16PtrFromString(title)
 	type browseInfo struct {
 		owner, root     uintptr

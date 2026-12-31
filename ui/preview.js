@@ -21,10 +21,10 @@ const previewDefaults = {
   meter: false,
 };
 const channels = {
-  surface: 'iOS · 快速',
-  simctl: 'iOS · 兼容',
-  emulator: 'Android · 实时',
-  adb: 'Android · 兼容',
+  get surface() { return tr('iOS · 快速'); },
+  get simctl() { return tr('iOS · 兼容'); },
+  get emulator() { return tr('Android · 实时'); },
+  get adb() { return tr('Android · 兼容'); },
 };
 // Membership changes only on state/visibility events, not on every animation frame.
 const visiblePreviews = new Set();
@@ -139,11 +139,11 @@ class BurstReader {
         const size = h.getUint32(0);
         this.total += size;
         if (!size || size > 1048576 || this.total > 8388608 || ++this.count > 30)
-          throw Error('帧超限');
+          throw Error(tr('帧超限'));
         this.payload = new Uint8Array(size);
       } else {
         const tag = String.fromCharCode(...this.header.subarray(8));
-        if (!/^[0-9a-f]{24}$/.test(tag)) throw Error('帧标识错误');
+        if (!/^[0-9a-f]{24}$/.test(tag)) throw Error(tr('帧标识错误'));
         latest = { tag, offset: h.getUint32(4), data: buf };
         this.payload = null;
       }
@@ -151,7 +151,7 @@ class BurstReader {
     return latest;
   }
   finish() {
-    if (!this.count || this.used || this.payload) throw Error('没有完整画面');
+    if (!this.count || this.used || this.payload) throw Error(tr('没有完整画面'));
   }
 }
 function percentiles(values, ranks = [0.5, 0.95]) {
@@ -161,6 +161,7 @@ function percentiles(values, ranks = [0.5, 0.95]) {
 }
 // Export-time sanity checks only. Never combine one screen's gestures with
 // another screen's frames or treat overlapping rolling windows as benchmark runs.
+// Keep the original diagnostic strings in exported data. Translate only at display time.
 function assessPreviewMetrics(host, devices) {
   const live = devices.filter((d) => d.visible && !d.thumbnail);
   const touched = live.filter((d) => d.gestureToDrawMs.count || d.pending || d.missing);
@@ -325,7 +326,7 @@ class Preview {
         const packet = parser.push(value);
         if (!packet) continue;
         const fetched = performance.now();
-        if (fetched - start - packet.offset > 150) throw Error('连续画面被缓冲');
+        if (fetched - start - packet.offset > 150) throw Error(tr('连续画面被缓冲'));
         queued = { packet, fetched };
         pump();
       }
@@ -409,10 +410,10 @@ class Preview {
     const tag = this.el.querySelector('.wall-tag');
     if (tag) {
       tag.hidden = !wallMode || !on;
-      tag.textContent = this.thumbnail() ? '点击切到实时' : '实时';
+      tag.textContent = this.thumbnail() ? tr('点击切到实时') : tr('实时');
     }
     this.input.sync();
-    const text = this.d.state !== 'on' ? pretty(this.d) : paused ? '预览已暂停' : this.error;
+    const text = this.d.state !== 'on' ? pretty(this.d) : paused ? tr('预览已暂停') : this.error;
     const note = this.el.querySelector('.status');
     if (note.textContent !== text) note.textContent = text;
   }
@@ -492,7 +493,7 @@ class Preview {
       try {
         this.present(frame);
       } catch {
-        this.fail('显示画面失败，正在重试…');
+        this.fail(tr('显示画面失败，正在重试…'));
       } finally {
         frame.image.close?.();
       }
@@ -568,7 +569,7 @@ class Preview {
     this.busy = true;
     const epoch = this.epoch;
     const slow = setTimeout(() => {
-      if (epoch === this.epoch) this.fail('正在等待新画面，已临时停用输入');
+      if (epoch === this.epoch) this.fail(tr('正在等待新画面，已临时停用输入'));
     }, 2500);
     const slot = await acquireFrame(this);
     if (!slot) {
@@ -642,8 +643,8 @@ class Preview {
       if (epoch === this.epoch)
         this.fail(
           e.name === 'AbortError'
-            ? '获取画面超时，正在重试…'
-            : '等待画面 · ' + e.message.slice(0, 72),
+            ? tr('获取画面超时，正在重试…')
+            : tr('等待画面 · {0}', e.message.slice(0, 72)),
         );
     } finally {
       clearTimeout(timeout);
@@ -705,7 +706,7 @@ class Preview {
     if (this.thumbnail() && this.lastCheck && this.canPreview()) {
       const age = Math.floor((now - this.lastCheck) / 1000);
       this.el.querySelector('.wall-tag').textContent =
-        (age < 1 ? '刚刚' : age + ' 秒前') + ' · 点击实时';
+        tr('{0} · 点击实时', age < 1 ? tr('刚刚') : tr('{0} 秒前', age));
     }
     const dt = now - this.lastMeasure;
     if (dt >= 750) {
@@ -717,10 +718,10 @@ class Preview {
     this.meter.hidden = !visible;
     if (visible) {
       const text =
-        this.fps == null ? '…' : !this.fps && this.idle >= 4 ? '静止' : this.fps + ' fps';
+        this.fps == null ? '…' : !this.fps && this.idle >= 4 ? tr('静止') : this.fps + ' fps';
       if (this.meter.textContent !== text) this.meter.textContent = text;
       this.meter.title = this.timing
-        ? '排队 / 取帧 / 解码 / 上屏（ms） · ' + this.timing
+        ? tr('排队 / 取帧 / 解码 / 上屏（ms） · {0}', this.timing)
         : channels[this.mode] || '';
     }
   }

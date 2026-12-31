@@ -41,7 +41,7 @@ class DeviceInput {
     this.hint = el.querySelector('.control-note');
     this.kb = tile.button('keyboard');
     glass.setAttribute('role', 'group');
-    glass.setAttribute('aria-label', d.name + ' · 点按操作，Esc 退出键盘');
+    glass.setAttribute('aria-label', tr('{0} · 点按操作，Esc 退出键盘', d.name));
     glass.tabIndex = -1;
     space.addEventListener('pointerdown', (e) => this.start(e));
     space.addEventListener('pointermove', (e) => this.move(e));
@@ -90,11 +90,11 @@ class DeviceInput {
     glass.setAttribute('role', select ? 'button' : 'group');
     glass.setAttribute(
       'aria-label',
-      this.t.d.name + (select ? ' · 切换到实时画面' : ' · 点按操作，Esc 退出键盘'),
+      this.t.d.name + (select ? tr(' · 切换到实时画面') : tr(' · 点按操作，Esc 退出键盘')),
     );
     this.hint.hidden = !visible || active;
     this.hint.querySelector('span').textContent =
-      this.state === 'failed' ? '仅预览' : '正在连接控制…';
+      this.state === 'failed' ? tr('仅预览') : tr('正在连接控制…');
     this.hint.querySelector('button').hidden = this.state !== 'failed';
     this.hint.title = this.reason || '';
   }
@@ -113,7 +113,7 @@ class DeviceInput {
   paintFocus(on) {
     this.t.el.classList.toggle('typing', on);
     this.kb.setAttribute('aria-pressed', String(on));
-    this.kb.title = on ? '退出键盘输入 · Esc' : '将键盘输入发送至此设备';
+    this.kb.title = on ? tr('退出键盘输入 · Esc') : tr('将键盘输入发送至此设备');
     this.kb.setAttribute('aria-label', this.kb.title);
   }
   toggle() {
@@ -122,7 +122,7 @@ class DeviceInput {
     if (document.activeElement === g) g.blur();
     else {
       g.focus({ preventScroll: true });
-      notify(this.t.d.name + ' · 键盘已连接，按 Esc 退出', 2000);
+      notify(tr('{0} · 键盘已连接，按 Esc 退出', this.t.d.name), 2000);
     }
   }
   suspend() {
@@ -168,7 +168,7 @@ class DeviceInput {
     }
     if (this.queue.length >= 48) {
       this.stop();
-      notify(d.name + ' · 输入过快，已清空等待中的操作');
+      notify(tr('{0} · 输入过快，已清空等待中的操作', d.name));
       return;
     }
     this.queue.push({
@@ -189,7 +189,7 @@ class DeviceInput {
     const { op } = body;
     if (!['release', 'connect'].includes(op) && performance.now() - at > 1500) {
       this.stop();
-      notify(this.t.d.name + ' · 设备响应慢，已取消过期输入');
+      notify(tr('{0} · 设备响应慢，已取消过期输入', this.t.d.name));
       return;
     }
     this.current = op;
@@ -211,9 +211,9 @@ class DeviceInput {
         const failed = this.state === 'failed';
         this.reason =
           e.name === 'TimeoutError'
-            ? '输入响应超时，请重试控制'
+            ? tr('输入响应超时，请重试控制')
             : e instanceof TypeError
-              ? '连接已中断，请重试控制'
+              ? tr('连接已中断，请重试控制')
               : e.message;
         this.state = 'failed';
         this.suspend();
@@ -227,7 +227,7 @@ class DeviceInput {
   }
   nav(op) {
     if (!this.enabled()) {
-      notify('请先恢复设备画面并连接控制');
+      notify(tr('请先恢复设备画面并连接控制'));
       return;
     }
     this.suspend();
@@ -321,7 +321,7 @@ class DeviceInput {
         if (!this.drag) return;
         if (!this.enabled() || performance.now() - this.drag.time >= 60000) {
           this.stop();
-          notify(this.t.d.name + ' · 已释放长时间按住的触控');
+          notify(tr('{0} · 已释放长时间按住的触控', this.t.d.name));
         } else this.send('move', this.drag.last);
       }, 1500);
     }
@@ -392,7 +392,7 @@ class DeviceInput {
         Math.abs(e.deltaY) > 3
       ) {
         this.scrollHint = true;
-        notify('先点击屏幕或键盘按钮，再滚动设备内容', 2400);
+        notify(tr('先点击屏幕或键盘按钮，再滚动设备内容'), 2400);
       }
       return;
     }

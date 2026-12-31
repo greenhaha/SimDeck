@@ -15,9 +15,34 @@
 @property(nonatomic,strong) DeckWindow *window;
 @property(nonatomic,strong) NSURL *url;
 @property(nonatomic,weak) WKWebView *browser;
+@property(nonatomic) BOOL chinese;
 @end
 
 @implementation DeckHost
+- (void)installMenu:(BOOL)chinese {
+    self.chinese=chinese;
+    NSMenu *menu=[NSMenu new];
+    NSMenuItem *appItem=[menu addItemWithTitle:@"SimDeck" action:nil keyEquivalent:@""];
+    NSMenu *am=[NSMenu new]; appItem.submenu=am;
+    [am addItemWithTitle:(chinese ? @"关于 SimDeck" : @"About SimDeck") action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
+    [am addItem:NSMenuItem.separatorItem];
+    NSMenuItem *prefs=[am addItemWithTitle:(chinese ? @"偏好设置…" : @"Preferences…") action:@selector(showPreferences:) keyEquivalent:@","];
+    [am addItem:NSMenuItem.separatorItem];
+    [am addItemWithTitle:(chinese ? @"隐藏 SimDeck" : @"Hide SimDeck") action:@selector(hide:) keyEquivalent:@"h"];
+    [am addItemWithTitle:(chinese ? @"退出 SimDeck" : @"Quit SimDeck") action:@selector(terminate:) keyEquivalent:@"q"];
+    NSMenuItem *edit=[menu addItemWithTitle:(chinese ? @"编辑" : @"Edit") action:nil keyEquivalent:@""];
+    NSMenu *em=[[NSMenu alloc] initWithTitle:(chinese ? @"编辑" : @"Edit")];edit.submenu=em;
+    [em addItemWithTitle:(chinese ? @"剪切" : @"Cut") action:@selector(cut:) keyEquivalent:@"x"];
+    [em addItemWithTitle:(chinese ? @"复制" : @"Copy") action:@selector(copy:) keyEquivalent:@"c"];
+    [em addItemWithTitle:(chinese ? @"粘贴" : @"Paste") action:@selector(paste:) keyEquivalent:@"v"];
+    [em addItemWithTitle:(chinese ? @"全选" : @"Select All") action:@selector(selectAll:) keyEquivalent:@"a"];
+    NSMenuItem *win=[menu addItemWithTitle:(chinese ? @"窗口" : @"Window") action:nil keyEquivalent:@""];
+    NSMenu *wm=[[NSMenu alloc] initWithTitle:(chinese ? @"窗口" : @"Window")];win.submenu=wm;
+    [wm addItemWithTitle:(chinese ? @"最小化" : @"Minimize") action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+    [wm addItemWithTitle:(chinese ? @"关闭" : @"Close") action:@selector(performClose:) keyEquivalent:@"w"];
+    NSApp.mainMenu=menu;
+    prefs.target=self;
+}
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
     [NSApp setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameAqua]];
     NSRect available = NSScreen.mainScreen.visibleFrame;
@@ -59,7 +84,12 @@
         NSData *data=[NSJSONSerialization dataWithJSONObject:settings options:0 error:nil];
         NSString *js=[NSString stringWithFormat:@"applyPreferences(%@)",[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]];
         [msg.webView evaluateJavaScript:js completionHandler:nil];
+    } else if ([msg.body isEqual:@"language:zh-CN"] || [msg.body isEqual:@"language:en"]) {
+        BOOL chinese=[msg.body isEqual:@"language:zh-CN"];
+        if (self.chinese!=chinese) [self installMenu:chinese];
     } else if ([msg.body isKindOfClass:NSDictionary.class]) {
+        id choice=msg.body[@"language"];
+        if (choice && ![@[@"auto", @"zh-CN", @"en"] containsObject:choice]) return;
         [NSUserDefaults.standardUserDefaults setObject:msg.body forKey:@"Preferences"];
     }
 }
@@ -81,29 +111,11 @@ void runDeck(const char *url) {
     @autoreleasepool{
         NSApplication *app=NSApplication.sharedApplication;
         [app setActivationPolicy:NSApplicationActivationPolicyRegular];
-        NSMenu *menu=[NSMenu new];
-        NSMenuItem *appItem=[menu addItemWithTitle:@"SimDeck" action:nil keyEquivalent:@""];
-        NSMenu *am=[NSMenu new]; appItem.submenu=am;
-        [am addItemWithTitle:@"关于 SimDeck" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
-        [am addItem:NSMenuItem.separatorItem];
-        NSMenuItem *prefs=[am addItemWithTitle:@"偏好设置…" action:@selector(showPreferences:) keyEquivalent:@","];
-        [am addItem:NSMenuItem.separatorItem];
-        [am addItemWithTitle:@"隐藏 SimDeck" action:@selector(hide:) keyEquivalent:@"h"];
-        [am addItemWithTitle:@"退出 SimDeck" action:@selector(terminate:) keyEquivalent:@"q"];
-        NSMenuItem *edit=[menu addItemWithTitle:@"编辑" action:nil keyEquivalent:@""];
-        NSMenu *em=[[NSMenu alloc] initWithTitle:@"编辑"];edit.submenu=em;
-        [em addItemWithTitle:@"剪切" action:@selector(cut:) keyEquivalent:@"x"];
-        [em addItemWithTitle:@"复制" action:@selector(copy:) keyEquivalent:@"c"];
-        [em addItemWithTitle:@"粘贴" action:@selector(paste:) keyEquivalent:@"v"];
-        [em addItemWithTitle:@"全选" action:@selector(selectAll:) keyEquivalent:@"a"];
-        NSMenuItem *win=[menu addItemWithTitle:@"窗口" action:nil keyEquivalent:@""];
-        NSMenu *wm=[[NSMenu alloc] initWithTitle:@"窗口"];win.submenu=wm;
-        [wm addItemWithTitle:@"最小化" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
-        [wm addItemWithTitle:@"关闭" action:@selector(performClose:) keyEquivalent:@"w"];
-        app.mainMenu=menu;
         DeckHost *host=[DeckHost new];host.url=[NSURL URLWithString:@(url)];
         app.delegate=host;
-        prefs.target=host;
+        NSString *choice=[NSUserDefaults.standardUserDefaults dictionaryForKey:@"Preferences"][@"language"];
+        BOOL systemChinese=[NSLocale.preferredLanguages.firstObject.lowercaseString hasPrefix:@"zh"];
+        [host installMenu:[choice isEqual:@"zh-CN"] || (![choice isEqual:@"en"] && systemChinese)];
         [app run];
         app.delegate=nil;
     }
@@ -115,8 +127,12 @@ char *pickDirectory(const char *title,const char *start) {
         @autoreleasepool {
             if (!NSApp.running) return;
             NSOpenPanel *panel = NSOpenPanel.openPanel;
-            panel.message = @(title);
-            panel.prompt = @"选择";
+            BOOL chinese=((DeckHost *)NSApp.delegate).chinese;
+            NSString *message = @(title);
+            if (!chinese && [message isEqual:@"选择截屏文件夹"]) message = @"Choose screenshot folder";
+            if (!chinese && [message isEqual:@"选择录屏文件夹"]) message = @"Choose recording folder";
+            panel.message = message;
+            panel.prompt = chinese ? @"选择" : @"Choose";
             panel.canChooseDirectories = YES;
             panel.canChooseFiles = NO;
             panel.canCreateDirectories = YES;

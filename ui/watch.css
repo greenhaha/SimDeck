@@ -805,3 +805,31 @@ dialog input {
     transition: none;
   }
 }
+
+#language {
+  font-size: 13px;
+  padding: 6px;
+  max-width: 110px;
+  cursor: pointer;
+}
+@media (max-width: 560px) {
+  header {
+    gap: 8px;
+    padding: 0 10px;
+  }
+  #language {
+    font-size: 12px;
+    padding: 5px 2px;
+    flex: none;
+    width: 82px;
+  }
+  header:has(#connected:not([hidden])) .brand {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 420px) {
+  #status {
+    display: none;
+  }
+}

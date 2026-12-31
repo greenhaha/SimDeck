@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"simdeck/internal/config"
 )
 
 // A node is not a Studio session. No admin cookie, profile, journal or input
@@ -22,21 +24,21 @@ type NodeOptions struct {
 
 func (o NodeOptions) validate() error {
 	if o.Port < 0 || o.Port > 65535 || (o.Minutes != 1 && o.Minutes != 5 && o.Minutes != 15) {
-		return errors.New("请使用端口 0–65535，有效期 1、5 或 15 分钟")
+		return errors.New(config.CLIText("请使用端口 0–65535，有效期 1、5 或 15 分钟", "Use port 0–65535 and a duration of 1, 5 or 15 minutes"))
 	}
 	if o.List {
 		if len(o.Devices) > 0 || o.Group || o.Port != 0 {
-			return errors.New("--list 仅列出可用设备，不能同时启动节点")
+			return errors.New(config.CLIText("--list 仅列出可用设备，不能同时启动节点", "--list only lists available devices. Do not combine it with node options."))
 		}
 		return nil
 	}
 	if len(o.Devices) < 1 || len(o.Devices) > 32 {
-		return errors.New("必须用 --device 明确选择 1–32 台设备。先运行 simdeck node --list")
+		return errors.New(config.CLIText("必须用 --device 明确选择 1–32 台设备。先运行 simdeck node --list", "Select 1–32 devices with --device. Run simdeck node --list first."))
 	}
 	ids := map[string]bool{}
 	for _, id := range o.Devices {
 		if id == "" || id == "*" || id == "all" || ids[id] || strings.TrimSpace(id) != id || strings.ContainsAny(id, "\r\n\t") {
-			return errors.New("--device 只接受不重复的完整设备 ID")
+			return errors.New(config.CLIText("--device 只接受不重复的完整设备 ID", "--device requires unique, full device IDs"))
 		}
 		ids[id] = true
 	}
@@ -55,7 +57,7 @@ func (a *deck) nodeReaders(o NodeOptions) ([]*grant, error) {
 	for _, id := range o.Devices {
 		d := a.devices[id]
 		if !a.validLocked(nil, target{id, d.Session}) || !d.automationReady() {
-			return nil, errors.New("目标设备未就绪或实例已变化，未创建任何授权。请重新运行 simdeck node --list")
+			return nil, errors.New(config.CLIText("目标设备未就绪或实例已变化，未创建任何授权。请重新运行 simdeck node --list", "Device not ready or instance changed. No access granted. Run simdeck node --list again."))
 		}
 		if !o.Group || len(readers) == 0 {
 			readers = append(readers, &grant{token: nonce(32), permissions: permissions{screen: true}, expires: expires, targets: map[string]string{}, observations: map[string]observation{}, webObservations: map[string]observation{}})
@@ -75,7 +77,7 @@ func (a *deck) nodeHandler(host string) http.Handler {
 	next := a.routes(host, "", nil)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/watch.html", "/watch.js", "/watch.css", "/watch-scheduler.js", "/icons.js", "/favicon.ico",
+		case "/watch.html", "/watch.js", "/watch.css", "/watch-scheduler.js", "/icons.js", "/en.js", "/i18n.js", "/favicon.ico",
 			"/web/sessions", "/web/frame", "/web/check", "/mcp":
 			next.ServeHTTP(w, r)
 		default:
@@ -107,7 +109,7 @@ func (a *deck) serveNode(ctx context.Context, o NodeOptions, out io.Writer) erro
 			fmt.Fprintln(out, id)
 		}
 		if len(ids) == 0 {
-			fmt.Fprintln(out, "暂无已就绪的模拟器。请先在 Simulator 或 Android Emulator 启动设备，再运行 simdeck node --list。")
+			fmt.Fprintln(out, config.CLIText("暂无已就绪的模拟器。请先在 Simulator 或 Android Emulator 启动设备，再运行 simdeck node --list。", "No devices ready. Start a simulator or emulator and rerun simdeck node --list."))
 		}
 		return nil
 	}
@@ -117,12 +119,12 @@ func (a *deck) serveNode(ctx context.Context, o NodeOptions, out io.Writer) erro
 	}
 	ln, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", o.Port))
 	if err != nil {
-		return fmt.Errorf("无法打开本机节点端口：%w", err)
+		return fmt.Errorf(config.CLIText("无法打开本机节点端口：%w", "Cannot open the local Node port: %w"), err)
 	}
 	defer ln.Close()
 	host := ln.Addr().String()
 	// Print only at explicit CLI startup. Never embed secrets in URLs or logs.
-	fmt.Fprintf(out, "SimDeck Node · 仅限只读画面 · %d 分钟后自动停止 · Ctrl+C 撤销全部\nhttp://%s/watch.html\nMCP http://%s/mcp\n请勿记录或转发终端内容。仅向获准的访客提供对应密钥：\n", o.Minutes, host, host)
+	fmt.Fprintf(out, config.CLIText("SimDeck Node · 仅限只读画面 · %d 分钟后自动停止 · Ctrl+C 撤销全部\nhttp://%s/watch.html\nMCP http://%s/mcp\n请勿记录或转发终端内容。仅向获准的访客提供对应密钥：\n", "SimDeck Node · Read-only screens · Expires in %d min · Ctrl+C revokes all keys\nhttp://%s/watch.html\nMCP http://%s/mcp\nDo not log or forward this output. Give each approved viewer only their key:\n"), o.Minutes, host, host)
 	for i, g := range readers {
 		label := o.Devices[i]
 		if o.Group {

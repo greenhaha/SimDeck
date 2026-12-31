@@ -17,9 +17,12 @@ ICONS = {'native/SimDeck.ico', 'native/SimDeck.icns'}
 ROOT_FILES = {'.gitignore', '.gitattributes', 'go.mod', 'go.sum'}
 # Only the reviewed demo UI captures are eligible for public source archives.
 SCREENSHOTS = {
-    'docs/screenshots/studio.png': '1bde01cae7e9593a654b64ad9030f7c8ae0659bcb91fd150312d7a42779d7ad2',
-    'docs/screenshots/settings.png': '4ed16ee5767d03999f689ab0e30a9ebb47dbb583db62028baa728d972d6df158',
+    'docs/screenshots/studio.png': 'bfdbe0769aa9fd895fa01aed84ac7fb5ba6f59c85796ad30b0e91d8f2500e0dd',
+    'docs/screenshots/settings.png': 'c9c063c113b56d14aac68ec59eb080a807b344512e0ffbb12e8f5a3afc87dae6',
     'docs/screenshots/checks.png': '03f83eb7e83fc78d10eceafa4b231ff222d460b6a6771f51a199bae7b88d3e50',
+    'docs/screenshots/studio-en.png': 'eb8c89639618ec2d516546b9ccc74fdbdebfc807212f63e09cf55ac5ea6ef1cd',
+    'docs/screenshots/settings-en.png': 'dd62a402ca00a41405581b5b0e1cbf647c816f2ef84d6f3a06d22f9fb9eabfad',
+    'docs/screenshots/checks-en.png': '634577d254eeb6817c38f3c76575a1fb00eb56f0bdd6f9fc12862c7725b219cd',
 }
 RULES = {
     'home path': r'/(?:Users|home)/[^/\s<>]+/|[a-z]:[\\/]+Users[\\/]+[^\\/\s<>]+[\\/]+',

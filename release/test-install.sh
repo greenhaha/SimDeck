@@ -12,8 +12,8 @@ printf '#!/bin/sh\necho simdeck-test\n' >simdeck
 touch Frames Controls
 chmod +x simdeck Frames Controls
 dest="$HOME/.local/bin/simdeck"
-bash install-cli.sh >/dev/null
-bash install-cli.sh >/dev/null
+[[ "$(LC_ALL=C bash install-cli.sh)" == "Command link: $dest"* ]]
+[[ "$(LC_ALL= LC_MESSAGES=zh_CN.UTF-8 bash install-cli.sh)" == "命令链接：$dest"* ]]
 test "$("$dest")" = simdeck-test
 bash install-cli.sh --uninstall >/dev/null
 test ! -L "$dest"

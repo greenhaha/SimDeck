@@ -12,7 +12,6 @@ const studioAuth = (() => {
     if (location.hash) location.reload();
   });
   document.documentElement.classList.add('studio', 'connecting');
-  document.title = 'SimDeck Studio · 设备总览';
   let ended = false;
   // No periodic keepalive: a visible but unattended screen must expire.
   let nextActivity = 0;
@@ -34,9 +33,9 @@ const studioAuth = (() => {
     document.documentElement.classList.remove('connecting');
     document.body.innerHTML = `<section class="studio-gate" role="status">
       <div class="studio-mark">${icon('phones', 28)}SimDeck Studio</div>
-      <h1></h1><p>在运行 Studio 的终端按回车，使用新链接打开工作台。每个链接仅限一次，2 分钟内有效。</p>
-      <p>如果已关闭服务，请重新运行 <code>simdeck studio</code>。无需安装桌面版。</p>
-      <small>仅限本机 · 请勿分享管理链接</small></section>`;
+      <h1></h1><p>${tr('在运行 Studio 的终端按回车，使用新链接打开工作台。每个链接仅限一次，2 分钟内有效。')}</p>
+      <p>${tr('如果已关闭服务，请重新运行')} <code>simdeck studio</code>${tr('。无需安装桌面版。')}</p>
+      <small>${tr('仅限本机 · 请勿分享管理链接')}</small></section>`;
     document.querySelector('.studio-gate h1').textContent = message;
   }
   function disconnect() {
@@ -51,7 +50,7 @@ const studioAuth = (() => {
     ended = true;
     forget();
     stopClient();
-    gate('本机 Studio 服务已断开');
+    gate(tr('本机 Studio 服务已断开'));
   }
   async function login() {
     if (!ticket) {
@@ -59,7 +58,7 @@ const studioAuth = (() => {
       try {
         saved = sessionStorage.getItem(keyName);
       } catch {}
-      if (!saved) gate('需要新的管理链接');
+      if (!saved) gate(tr('需要新的管理链接'));
       return saved;
     }
     forget();
@@ -73,18 +72,18 @@ const studioAuth = (() => {
         credentials: 'omit',
       });
       if (!response.ok) {
-        gate('链接已使用或已过期');
+        gate(tr('链接已使用或已过期'));
         return;
       }
       const { key } = await response.json();
       try {
         sessionStorage.setItem(keyName, key);
       } catch {
-        notify('浏览器禁止会话存储，刷新后需重新打开工作台。');
+        notify(tr('浏览器禁止会话存储，刷新后需重新打开工作台。'));
       }
       return key;
     } catch {
-      gate('未能连接本机服务');
+      gate(tr('未能连接本机服务'));
     }
   }
   // Serialize successive edits; keep only the latest pending settings.
@@ -100,7 +99,7 @@ const studioAuth = (() => {
       try {
         await request('preferences', next);
       } catch {
-        notify('未能保存 Studio 偏好设置');
+        notify(tr('未能保存 Studio 偏好设置'));
       }
     }
     saving = false;
@@ -110,7 +109,7 @@ const studioAuth = (() => {
       await request('logout', {});
       disconnect();
     } catch {
-      notify('退出失败，请检查服务或在终端停止 Studio');
+      notify(tr('退出失败，请检查服务或在终端停止 Studio'));
     }
   }
   return { login, save, disconnect, logout, offline, track };

@@ -167,7 +167,7 @@ func (a *deck) routes(host, token string, studio *studioSession) http.Handler {
 		case "/mcp":
 			a.mcp(w, r)
 			return
-		case "/", "/studio.js", "/manager.js", "/app.js", "/lab.js", "/style.css", "/preview.js", "/input.js", "/icons.js", "/watch.html", "/watch.js", "/watch.css", "/watch-scheduler.js":
+		case "/", "/studio.js", "/manager.js", "/app.js", "/lab.js", "/style.css", "/preview.js", "/input.js", "/icons.js", "/en.js", "/i18n.js", "/watch.html", "/watch.js", "/watch.css", "/watch-scheduler.js":
 		default:
 			key := r.Header.Get("X-SimDeck")
 			if key == "" || (studio == nil && key != token) || (studio != nil && !studio.valid(key)) {

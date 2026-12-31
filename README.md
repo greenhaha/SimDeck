@@ -9,11 +9,11 @@
   <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> &nbsp; | &nbsp; 3.5.0-preview.1 · Source preview
 </p>
 
-[Prerequisites](#prerequisites) · [Install and run](#install-and-run) · [First device](#first-device) · [Testing](#testing) · [AI agents](#ai-agents) · [Troubleshooting](#troubleshooting) · [Development](#development)
+[Prerequisites](#prerequisites) · [Install and run](#install-and-run) · [Language](#language) · [First device](#first-device) · [Testing](#testing) · [AI agents](#ai-agents) · [Troubleshooting](#troubleshooting) · [Development](#development)
 
-![SimDeck Studio showing iOS and Android devices with three live preview panels](docs/screenshots/studio.png)
+![SimDeck Studio showing iOS and Android devices with three live preview panels](docs/screenshots/studio-en.png)
 
-*Studio running in an isolated test environment. Device names and sample app screens are fixtures, not a hardware benchmark. The current UI is in Simplified Chinese; the steps below include the labels to look for.*
+*Studio running in an isolated test environment. Device names and sample app screens are fixtures, not a hardware benchmark.*
 
 ## What can I do with SimDeck?
 
@@ -91,22 +91,32 @@ For regular use, quit the app and **move** it to Applications rather than keepin
 
 The Mac build is ad hoc signed, not notarized. Windows builds are unsigned; cross-compilation does not establish native Windows compatibility. Verify the source before running it. Do not disable OS security protections.
 
+## Language
+
+SimDeck includes **English and Simplified Chinese**. Automatic uses the first language reported by the browser or desktop web view: Chinese locales select Simplified Chinese, and all others select English. Both languages are bundled; switching requires neither a download nor a restart.
+
+- **Studio and Desktop:** open **Preferences → General → Interface language** (偏好设置 → 操作与通用 → 界面语言). Select **Automatic**, **简体中文** or **English**. Studio and Desktop remember their choices separately on this computer.
+- **Viewer:** use the language selector in the header before or after connecting. Switching keeps the current grant. Reloading resets the language to Automatic; Viewer writes no preference to browser storage.
+- **Terminal:** `simdeck studio` and `simdeck node` use the first nonempty value of `LC_ALL`, `LC_MESSAGES` or `LANG` for their own help and startup messages. For example, `LANG=C bash studio.sh --help` selects English unless a higher-priority variable is set.
+
+The setting changes SimDeck, not the apps running in the simulators. Device names, paths, input, script JSON and MCP identifiers are not translated. Raw reports and external tool errors may retain their original language.
+
 ## First device
 
-1. Click **＋ → 导入本机设备 → 一键导入** (Import local devices → Import). This refreshes the inventory without copying images or booting devices.
-2. If the list is empty, choose **查看安装与导入指引** (Setup guide). With a runtime or image installed, choose **＋ → 创建模拟器** (Create), select the platform, image and model, name the device and click **创建**. A new device uses local disk space.
-3. Click **启动设备** (Start). Wait for a live frame and controls to become ready. Click, drag or scroll in the preview, then try **截屏** (Screenshot) or **开始录屏** (Record) in the device toolbar.
-4. In Desktop, open **偏好设置 → 保存位置** (Preferences → Save locations) to choose separate folders. In Studio, set `SIMDECK_CAPTURES` to a writable absolute directory **before launch** to change the capture root.
+1. Click **＋ → Import local devices → Import all**. This refreshes the inventory without copying images or booting devices.
+2. If the list is empty, choose **View setup and import guide**. With a runtime or image installed, choose **＋ → Create simulator**, select the platform, image and model, name the device and click **Create**. A new device uses local disk space.
+3. Click **Start devices**. Wait for a live frame and controls to become ready. Click, drag or scroll in the preview, then try **Screenshot** or **Start recording** in the device toolbar.
+4. In Desktop, open **Preferences → Storage** to choose separate folders. In Studio, set `SIMDECK_CAPTURES` to a writable absolute directory **before launch** to change the capture root.
 
 ## Testing
 
-| Preview performance | Batch checks |
+| Language and controls | Batch checks |
 | --- | --- |
-| ![Preview preferences and interactive device priority](docs/screenshots/settings.png) | ![Batch check setup with sample devices](docs/screenshots/checks.png) |
+| ![Interface language and input options in General preferences](docs/screenshots/settings-en.png) | ![Batch check setup with sample devices](docs/screenshots/checks-en.png) |
 
-**First read-only check.** Open **测试与 Agent → 批量检查** (Testing & Agent → Batch checks), select ready devices, choose **画面可读性** (Frame readability) and click **运行检查** (Run). A pass means the image header and dimensions were readable, not that the app loaded or the screen was nonblank. Review the results in **报告** (Reports) and copy the JSON if needed.
+**First read-only check.** Open **Tests & Agents → Batch checks**, select ready devices, choose **Readable screen** and click **Run checks**. A pass means the image header and dimensions were readable, not that the app loaded or the screen was nonblank. Review the results in **Reports** and copy the JSON if needed.
 
-**First script.** In **脚本** (Scripts), select a ready session, paste this JSON array and click **运行脚本** (Run script). It checks two frames 500 ms apart without sending input.
+**First script.** In **Scripts**, select a ready session, paste this JSON array and click **Run script**. It checks two frames 500 ms apart without sending input.
 
 ```json
 [{"op":"frame"},{"op":"wait","ms":500},{"op":"frame"}]
@@ -116,7 +126,7 @@ For a UI assertion, use `expect` or `wait_for` on a device with inspection avail
 
 ## AI agents
 
-1. Open **测试与 Agent → 本机连接** (Local connection). Choose the intended sessions and a short expiry. Start with screen access only. A standard grant shares one key between Viewer and MCP; an isolated agent task issues a separate MCP-only key per device.
+1. Open **Tests & Agents → Local access**. Choose the intended sessions and a short expiry. Start with screen access only. A standard grant shares one key between Viewer and MCP; an isolated agent task issues a separate MCP-only key per device.
 2. In an HTTP client that supports the required headers, configure the displayed local `/mcp` endpoint and `Authorization: Bearer <temporary-key>` using the client's secret store. Never put the key in a URL, repository, prompt or log.
 3. Discover tools with `tools/list`, call `list_sessions`, then pass the returned `id` and `session` to `screenshot`. Revoke access when finished. If an input acknowledgement is lost, inspect the screen again instead of automatically replaying the action.
 
@@ -136,8 +146,8 @@ Node exposes only selected, already-running sessions. It does not boot devices o
 | Symptom | What to check |
 | --- | --- |
 | No Android devices | With SDK tools on `PATH`, run `emulator -list-avds` for configured AVDs and `adb devices` for connected instances. Check `ANDROID_HOME`, restart SimDeck and import again. |
-| iOS previews work but taps do not | Check `xcode-select -p` points to full Xcode, the `Controls` helper is present and the device has finished booting. Choose **重试控制** (Retry control). Input uses nonpublic CoreSimulator interfaces that may change; use Apple's Simulator for input if incompatible. |
-| Swipes lag with several screens | Under **偏好设置 → 预览性能**, select **操作优先** (Prioritize interaction) and **智能设备墙** (Smart device wall). The first thumbnail click changes focus without sending input. Sample 15 seconds with at least five swipes on one device. A 60 fps target is not guaranteed throughput. |
+| iOS previews work but taps do not | Check `xcode-select -p` points to full Xcode, the `Controls` helper is present and the device has finished booting. Choose **Retry control**. Input uses nonpublic CoreSimulator interfaces that may change; use Apple's Simulator for input if incompatible. |
+| Swipes lag with several screens | Under **Preferences → Performance**, select **Active first** and **Smart device wall**. The first thumbnail click changes focus without sending input. Sample 15 seconds with at least five swipes on one device. A 60 fps target is not guaranteed throughput. |
 | Browser sign-in expired | Press Enter in the running Studio terminal. Management sessions normally expire after about 60 minutes without interaction. Do not reuse a saved login URL. |
 
 ## Development
